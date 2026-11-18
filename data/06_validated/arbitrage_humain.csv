@@ -1,0 +1,2 @@
+﻿date_arbitrage,fichier_source,id_operation,statut_initial,decision,utilisateur,commentaire
+2026-11-18 12:08:02,test_rapprochement_bancaire_120_operations.csv,B057,SUSPENS_BANQUE,✅ Valider & Confirmer l'opération,Auditeur,

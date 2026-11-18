@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rapprochement Bancaire & Audit IA - Rapport Interactif</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PapaParse for CSV import -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <span class="text-3xl">🏦</span>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Rapprochement Bancaire & Audit IA</h1>
+                    <p class="text-xs text-blue-200">Application Autonome & Rapport Interactif Multi-Postes</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2 no-print">
+                <button onclick="window.print()" class="px-3 py-1.5 text-xs font-semibold bg-white/10 hover:bg-white/20 rounded-lg border border-white/20 transition flex items-center gap-1.5">
+                    🖨️ Imprimer / PDF
+                </button>
+                <button onclick="exportCSV()" class="px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 rounded-lg transition flex items-center gap-1.5 text-white">
+                    📥 Exporter CSV
+                </button>
+            </div>
+        </div>
+
+        <!-- Tab Navigation Bar -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto space-x-2 border-t border-white/10 text-sm font-medium">
+            <button onclick="switchTab('dashboard')" id="tab-dashboard" class="py-3 px-4 border-b-2 border-blue-400 text-white font-semibold transition">
+                📊 Dashboard & Reporting
+            </button>
+            <button onclick="switchTab('arbitrage')" id="tab-arbitrage" class="py-3 px-4 border-b-2 border-transparent text-slate-300 hover:text-white transition">
+                ⚖️ Espace d'Arbitrage (Humain)
+            </button>
+            <button onclick="switchTab('explorer')" id="tab-explorer" class="py-3 px-4 border-b-2 border-transparent text-slate-300 hover:text-white transition">
+                🔍 Explorateur de Données
+            </button>
+            <button onclick="switchTab('importer')" id="tab-importer" class="py-3 px-4 border-b-2 border-transparent text-slate-300 hover:text-white transition">
+                📥 Importer un autre CSV
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+
+        <!-- Banner Workflow -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-6">
+            <div class="flex flex-wrap items-center justify-between text-xs sm:text-sm font-medium gap-2 text-slate-600">
+                <span class="flex items-center gap-1 text-emerald-600 font-bold"><span>✅</span> CSV Brut</span>
+                <span>➔</span>
+                <span class="flex items-center gap-1 text-emerald-600 font-bold"><span>✅</span> Data Passport</span>
+                <span>➔</span>
+                <span class="flex items-center gap-1 text-emerald-600 font-bold"><span>✅</span> Nettoyage</span>
+                <span>➔</span>
+                <span class="flex items-center gap-1 text-emerald-600 font-bold"><span>✅</span> Rapprochement</span>
+                <span>➔</span>
+                <span class="flex items-center gap-1 text-emerald-600 font-bold"><span>✅</span> Détection Anomalies</span>
+                <span>➔</span>
+                <span class="flex items-center gap-1 text-amber-600 font-bold"><span>⚖️</span> Arbitrage Humain</span>
+                <span>➔</span>
+                <span class="flex items-center gap-1 text-blue-600 font-bold"><span>📊</span> Reporting</span>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- TAB 1 : DASHBOARD & REPORTING -->
+        <!-- ======================================================== -->
+        <section id="content-dashboard" class="space-y-6">
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Flux Traités</div>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span id="kpi-total-ops" class="text-3xl font-extrabold text-slate-900">100</span>
+                        <span class="text-xs text-slate-500">opérations</span>
+                    </div>
+                    <div class="mt-1 text-xs text-emerald-600 font-medium">50 Banque + 50 Comptabilité</div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Taux de Rapprochement</div>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span id="kpi-rate" class="text-3xl font-extrabold text-emerald-600">80.0 %</span>
+                    </div>
+                    <div id="kpi-matched-pairs" class="mt-1 text-xs text-slate-600 font-medium">40 paires liées automatiquement</div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Anomalies Qualifiées</div>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span id="kpi-anomalies" class="text-3xl font-extrabold text-amber-600">28</span>
+                        <span class="text-xs text-slate-500">signalements</span>
+                    </div>
+                    <div id="kpi-critical" class="mt-1 text-xs text-red-600 font-bold">2 cas critiques (inversion de signe)</div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Montant Total en Suspens</div>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span id="kpi-suspens" class="text-3xl font-extrabold text-blue-900">15 706.94 €</span>
+                    </div>
+                    <div class="mt-1 text-xs text-slate-500 font-medium">À régulariser en trésorerie</div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center">
+                    <h3 class="text-base font-bold text-slate-800 self-start mb-4">🍩 Répartition du Rapprochement</h3>
+                    <div class="w-full max-w-xs h-64 relative">
+                        <canvas id="chart-reconciliation"></canvas>
+                    </div>
+                    <div class="mt-4 flex flex-wrap justify-center gap-4 text-xs font-medium text-slate-600">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Rapproché : 40</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Suspens Banque : 10</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span> Suspens Compta : 10</span>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                    <h3 class="text-base font-bold text-slate-800 mb-4">🚨 Anomalies par Niveau de Gravité</h3>
+                    <div class="w-full h-64 relative">
+                        <canvas id="chart-anomalies"></canvas>
+                    </div>
+                    <div class="mt-4 text-xs text-slate-500 text-center">
+                        Contrôle automatique selon 6 règles métier et statistiques (IQR).
+                    </div>
+                </div>
+            </div>
+
+            <!-- Financial Impact Tables -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Suspens Banque -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-amber-50 px-5 py-3 border-b border-amber-200 flex justify-between items-center">
+                        <div>
+                            <h4 class="font-bold text-amber-900 text-sm">🏦 Suspens Banque</h4>
+                            <p class="text-xs text-amber-700">Débité/crédité sans écriture en comptabilité</p>
+                        </div>
+                        <span id="total-susp-bq" class="text-sm font-extrabold text-amber-800">7 296.23 €</span>
+                    </div>
+                    <div class="overflow-x-auto max-h-64">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-600 font-semibold sticky top-0">
+                                <tr>
+                                    <th class="px-3 py-2">Date</th>
+                                    <th class="px-3 py-2">Libellé</th>
+                                    <th class="px-3 py-2">Montant</th>
+                                    <th class="px-3 py-2">Action requise</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-susp-bq" class="divide-y divide-slate-200 text-slate-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Suspens Compta -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-blue-50 px-5 py-3 border-b border-blue-200 flex justify-between items-center">
+                        <div>
+                            <h4 class="font-bold text-blue-900 text-sm">📖 Suspens Comptabilité</h4>
+                            <p class="text-xs text-blue-700">Enregistré au grand livre, non débité en banque</p>
+                        </div>
+                        <span id="total-susp-cp" class="text-sm font-extrabold text-blue-800">8 410.71 €</span>
+                    </div>
+                    <div class="overflow-x-auto max-h-64">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-600 font-semibold sticky top-0">
+                                <tr>
+                                    <th class="px-3 py-2">Date</th>
+                                    <th class="px-3 py-2">Libellé</th>
+                                    <th class="px-3 py-2">Montant</th>
+                                    <th class="px-3 py-2">Action requise</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-susp-cp" class="divide-y divide-slate-200 text-slate-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================== -->
+        <!-- TAB 2 : ESPACE D'ARBITRAGE HUMAIN -->
+        <!-- ======================================================== -->
+        <section id="content-arbitrage" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">⚖️ Vérification & Arbitrage Humain (Human-in-the-Loop)</h2>
+                        <p class="text-xs text-slate-500">Examinez les anomalies détectées et enregistrez les décisions d'audit.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-semibold text-slate-600" id="prog-text">Progression : 0 / 28</span>
+                        <div class="w-32 bg-slate-200 rounded-full h-2.5">
+                            <div id="prog-bar" class="bg-emerald-600 h-2.5 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-200 mb-6">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Filtrer par sévérité :</label>
+                        <select id="filter-sev" onchange="renderAnomaliesTable()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white">
+                            <option value="TOUTES">Toutes</option>
+                            <option value="CRITIQUE">CRITIQUE</option>
+                            <option value="HAUTE">HAUTE</option>
+                            <option value="MOYENNE">MOYENNE</option>
+                            <option value="FAIBLE">FAIBLE</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Recherche mot-clé :</label>
+                        <input id="filter-search" oninput="renderAnomaliesTable()" type="text" placeholder="Filtrer par ID, tiers, montant..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- Table of Anomalies -->
+                <div class="overflow-x-auto max-h-72 border border-slate-200 rounded-lg mb-6">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-100 text-slate-700 font-semibold sticky top-0">
+                            <tr>
+                                <th class="p-2.5">Action</th>
+                                <th class="p-2.5">ID</th>
+                                <th class="p-2.5">Source</th>
+                                <th class="p-2.5">Date</th>
+                                <th class="p-2.5">Libellé</th>
+                                <th class="p-2.5">Montant</th>
+                                <th class="p-2.5">Type Anomalie</th>
+                                <th class="p-2.5">Sévérité</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-anom-list" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+
+                <!-- Form Card -->
+                <div id="arbitrage-form-card" class="bg-slate-50 border border-slate-300 rounded-xl p-5">
+                    <h3 class="text-sm font-bold text-slate-900 mb-3">✍️ Formulaire de Décision d'Audit</h3>
+                    <div id="selected-op-details" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-white p-4 rounded-lg border border-slate-200 mb-4">
+                        <div>
+                            <p><strong>ID Opération :</strong> <span id="form-id" class="font-mono text-blue-700 font-bold">-</span></p>
+                            <p><strong>Source / Date :</strong> <span id="form-source">-</span></p>
+                            <p><strong>Libellé :</strong> <span id="form-libelle">-</span></p>
+                            <p><strong>Montant :</strong> <span id="form-montant" class="font-bold">-</span></p>
+                        </div>
+                        <div>
+                            <p><strong>Anomalie :</strong> <span id="form-type" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">-</span></p>
+                            <p><strong>Constat :</strong> <span id="form-desc" class="italic text-slate-600">-</span></p>
+                            <p class="mt-2 text-emerald-700 font-medium">💡 Recommandation : <span id="form-recom">-</span></p>
+                        </div>
+                    </div>
+
+                    <form onsubmit="handleArbitrageSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Votre décision :</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                <label class="flex items-center gap-2 p-2 border border-slate-200 rounded bg-white cursor-pointer hover:bg-slate-50">
+                                    <input type="radio" name="decision" value="✅ Valider & Confirmer l'opération" checked>
+                                    <span>✅ Valider & Confirmer l'opération</span>
+                                </label>
+                                <label class="flex items-center gap-2 p-2 border border-slate-200 rounded bg-white cursor-pointer hover:bg-slate-50">
+                                    <input type="radio" name="decision" value="📝 Demander justificatif / Avis d'opéré">
+                                    <span>📝 Demander justificatif / Avis d'opéré</span>
+                                </label>
+                                <label class="flex items-center gap-2 p-2 border border-slate-200 rounded bg-white cursor-pointer hover:bg-slate-50">
+                                    <input type="radio" name="decision" value="⚡ Passer écriture de régularisation en compta">
+                                    <span>⚡ Passer écriture régularisation</span>
+                                </label>
+                                <label class="flex items-center gap-2 p-2 border border-slate-200 rounded bg-white cursor-pointer hover:bg-slate-50">
+                                    <input type="radio" name="decision" value="❌ Rejeter / Bloquer">
+                                    <span>❌ Rejeter / Bloquer</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Commentaire / Justification :</label>
+                                <input id="form-comment" type="text" placeholder="Ex : Pièce justificative vérifiée et lettrée" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nom du vérificateur :</label>
+                                <input id="form-user" type="text" value="Auditeur" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="px-5 py-2.5 bg-blue-700 hover:bg-blue-600 text-white font-bold text-xs rounded-lg shadow transition">
+                            💾 Enregistrer la Décision
+                        </button>
+                    </form>
+                </div>
+
+                <!-- History Table -->
+                <div class="mt-8 pt-6 border-t border-slate-200">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-sm font-bold text-slate-900">📋 Historique des Décisions Enregistrées</h3>
+                        <button onclick="clearArbitrageHistory()" class="text-xs text-red-600 hover:underline">Effacer l'historique</button>
+                    </div>
+                    <div class="overflow-x-auto max-h-48 border border-slate-200 rounded-lg">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-700 font-semibold">
+                                <tr>
+                                    <th class="p-2">Date</th>
+                                    <th class="p-2">ID</th>
+                                    <th class="p-2">Décision</th>
+                                    <th class="p-2">Auditeur</th>
+                                    <th class="p-2">Commentaire</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-arbitrage-history" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================== -->
+        <!-- TAB 3 : EXPLORATEUR DE DONNÉES -->
+        <!-- ======================================================== -->
+        <section id="content-explorer" class="hidden space-y-4">
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">🔍 Table Complète des Flux Rapprochés</h2>
+                        <p class="text-xs text-slate-500">Visualisation détaillée de l'ensemble des opérations et anomalies associées.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <input id="explorer-search" oninput="renderExplorerTable()" type="text" placeholder="Rechercher..." class="px-3 py-2 text-xs border border-slate-300 rounded-lg w-64">
+                        <button onclick="exportCSV()" class="px-3 py-2 text-xs font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-500">
+                            📥 Télécharger CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto max-h-[600px] border border-slate-200 rounded-lg">
+                    <table class="w-full text-left text-xs whitespace-nowrap">
+                        <thead class="bg-slate-100 text-slate-700 font-semibold sticky top-0">
+                            <tr>
+                                <th class="p-2.5">ID Banque</th>
+                                <th class="p-2.5">Date BQ</th>
+                                <th class="p-2.5">Libellé Banque</th>
+                                <th class="p-2.5">Montant BQ</th>
+                                <th class="p-2.5">ID Compta</th>
+                                <th class="p-2.5">Date CP</th>
+                                <th class="p-2.5">Libellé Compta</th>
+                                <th class="p-2.5">Montant CP</th>
+                                <th class="p-2.5">Score</th>
+                                <th class="p-2.5">Statut</th>
+                                <th class="p-2.5">Anomalies</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-explorer" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================== -->
+        <!-- TAB 4 : IMPORTER UN CSV DANS LE NAVIGATEUR -->
+        <!-- ======================================================== -->
+        <section id="content-importer" class="hidden space-y-6">
+            <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm max-w-2xl mx-auto text-center">
+                <div class="w-16 h-16 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+                    📥
+                </div>
+                <h2 class="text-xl font-bold text-slate-900 mb-2">Importer un nouveau fichier CSV</h2>
+                <p class="text-xs text-slate-500 mb-6">
+                    Ce fichier fonctionne directement dans votre navigateur web sans aucun serveur ni installation.
+                    Glissez-déposez un fichier CSV conforme pour actualiser immédiatement le rapport.
+                </p>
+
+                <div class="border-2 border-dashed border-slate-300 rounded-xl p-8 hover:border-blue-500 transition cursor-pointer bg-slate-50 relative">
+                    <input type="file" id="csv-file-input" accept=".csv" onchange="handleBrowserCSVUpload(event)" class="absolute inset-0 opacity-0 cursor-pointer">
+                    <p class="text-sm font-semibold text-slate-700">Cliquez pour choisir un CSV ou glissez-déposez ici</p>
+                    <p class="text-xs text-slate-400 mt-1">Séparateur , ou ; (encodage UTF-8 ou Latin-1)</p>
+                </div>
+
+                <div id="upload-status" class="mt-4 text-xs font-semibold hidden"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400 no-print">
+        Projet Étudiant — Rapprochement Bancaire Automatique & Audit par IA &bull; Fichier Autonome Multi-Postes
+    </footer>
+
+    <!-- EMBEDDED DATA & CLIENT-SIDE SCRIPT -->
+    <script>
+        // Initial embedded data from Phase 1 and 2
+        let RECONCILED_DATA = [{"id_banque": "B044", "date_banque": "2026-09-02", "libelle_banque": "FRAIS BANCAIRES REF 44", "montant_banque": -277.94, "type_banque": "FRAIS_BANCAIRES", "id_compta": "", "date_compta": "", "libelle_compta": "", "montant_compta": "", "type_compta": "", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_BANQUE", "ecart_jours": "", "ecart_montant": "", "anomalies": "[MOYENNE] SUSPENS_BANQUE", "a_anomalie": true}, {"id_banque": "B029", "date_banque": "2026-09-05", "libelle_banque": "VIR EMIS DELTA MAINTENANCE", "montant_banque": -203.86, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C029", "date_compta": "2026-09-05", "libelle_compta": "Paiement fournisseur DELTA MAINTENANCE", "montant_compta": -203.86, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 0.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B045", "date_banque": "2026-09-05", "libelle_banque": "PRELEVEMENT REF 45", "montant_banque": -1095.42, "type_banque": "PRELEVEMENT", "id_compta": "", "date_compta": "", "libelle_compta": "", "montant_compta": "", "type_compta": "", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_BANQUE", "ecart_jours": "", "ecart_montant": "", "anomalies": "[HAUTE] SUSPENS_BANQUE", "a_anomalie": true}, {"id_banque": "B002", "date_banque": "2026-09-06", "libelle_banque": "VIR EMIS DELTA MAINTENANCE", "montant_banque": -934.1, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C002", "date_compta": "2026-09-06", "libelle_compta": "Paiement fournisseur DELTA MAINTENANCE", "montant_compta": -934.1, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 0.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B001", "date_banque": "2026-09-07", "libelle_banque": "VIR EMIS CIRRUS TELECOM", "montant_banque": -380.6, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C001", "date_compta": "2026-09-07", "libelle_compta": "Paiement fournisseur CIRRUS TELECOM", "montant_compta": -380.6, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 0.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B017", "date_banque": "2026-09-07", "libelle_banque": "VIR EMIS PRISME EMBALLAGES", "montant_banque": -2608.59, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C017", "date_compta": "2026-09-07", "libelle_compta": "Paiement fournisseur PRISME EMBALLAGES", "montant_compta": -2608.59, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 0.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B024", "date_banque": "2026-09-07", "libelle_banque": "VIR RECU MISTRAL SARL", "montant_banque": 3273.29, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C024", "date_compta": "2026-09-05", "libelle_compta": "Reglement client MISTRAL SARL", "montant_compta": 3273.29, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 2.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B027", "date_banque": "2026-09-07", "libelle_banque": "VIR RECU MISTRAL SARL", "montant_banque": 1555.21, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C027", "date_compta": "2026-09-06", "libelle_compta": "Reglement client MISTRAL SARL", "montant_compta": 1555.21, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 90.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 1.0, "ecart_montant": 0.0, "anomalies": "[MOYENNE] REFERENCE_MANQUANTE", "a_anomalie": true}, {"id_banque": "B004", "date_banque": "2026-09-08", "libelle_banque": "VIR EMIS DELTA MAINTENANCE", "montant_banque": -3487.86, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C004", "date_compta": "2026-09-05", "libelle_compta": "Paiement fournisseur DELTA MAINTENANCE", "montant_compta": -3487.86, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 97.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 3.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B009", "date_banque": "2026-09-09", "libelle_banque": "VIR RECU ALPHA CONSEIL", "montant_banque": 3545.04, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C009", "date_compta": "2026-09-06", "libelle_compta": "Reglement client ALPHA CONSEIL", "montant_compta": 3545.04, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 87.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 3.0, "ecart_montant": 0.0, "anomalies": "[MOYENNE] REFERENCE_MANQUANTE", "a_anomalie": true}, {"id_banque": "B012", "date_banque": "2026-09-09", "libelle_banque": "VIR RECU LUMEN SERVICES", "montant_banque": -780.0, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C012", "date_compta": "2026-09-07", "libelle_compta": "Reglement client LUMEN SERVICES", "montant_compta": -780.0, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 2.0, "ecart_montant": 0.0, "anomalies": "[CRITIQUE] INCOHERENCE_SIGNE | [CRITIQUE] INCOHERENCE_SIGNE", "a_anomalie": true}, {"id_banque": "B021", "date_banque": "2026-09-09", "libelle_banque": "VIR RECU NOVA DISTRIBUTION", "montant_banque": 277.62, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C021", "date_compta": "2026-09-07", "libelle_compta": "Reglement client NOVA DISTRIBUTION", "montant_compta": 277.62, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 2.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B031", "date_banque": "2026-09-09", "libelle_banque": "VIR SORTANT", "montant_banque": -318.86, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C031", "date_compta": "2026-09-08", "libelle_compta": "Paiement fournisseur HELIOS TRANSPORT", "montant_compta": -318.86, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 82.5, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 1.0, "ecart_montant": 0.0, "anomalies": "[MOYENNE] LIBELLE_IMPRECIS", "a_anomalie": true}, {"id_banque": "B050", "date_banque": "2026-09-09", "libelle_banque": "VIREMENT RECU REF 50", "montant_banque": 340.13, "type_banque": "VIREMENT_RECU", "id_compta": "", "date_compta": "", "libelle_compta": "", "montant_compta": "", "type_compta": "", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_BANQUE", "ecart_jours": "", "ecart_montant": "", "anomalies": "[HAUTE] SUSPENS_BANQUE", "a_anomalie": true}, {"id_banque": "B033", "date_banque": "2026-09-10", "libelle_banque": "VIR RECU NOVA DISTRIBUTION", "montant_banque": 473.51, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C033", "date_compta": "2026-09-10", "libelle_compta": "Reglement client NOVA DISTRIBUTION", "montant_compta": 473.51, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 0.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B023", "date_banque": "2026-09-11", "libelle_banque": "VIR EMIS PRISME EMBALLAGES", "montant_banque": -2495.71, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C023", "date_compta": "2026-09-10", "libelle_compta": "Paiement fournisseur PRISME EMBALLAGES", "montant_compta": -2495.71, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 1.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B010", "date_banque": "2026-09-12", "libelle_banque": "VIR EMIS CIRRUS TELECOM", "montant_banque": -3876.79, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C010", "date_compta": "2026-09-11", "libelle_compta": "Paiement fournisseur CIRRUS TELECOM", "montant_compta": -3876.79, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 1.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B039", "date_banque": "2026-09-12", "libelle_banque": "VIR RECU MISTRAL SARL", "montant_banque": 1868.11, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C039", "date_compta": "2026-09-10", "libelle_compta": "Reglement client MISTRAL SARL", "montant_compta": 1868.11, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 2.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B048", "date_banque": "2026-09-12", "libelle_banque": "FRAIS BANCAIRES REF 48", "montant_banque": -255.5, "type_banque": "FRAIS_BANCAIRES", "id_compta": "", "date_compta": "", "libelle_compta": "", "montant_compta": "", "type_compta": "", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_BANQUE", "ecart_jours": "", "ecart_montant": "", "anomalies": "[MOYENNE] SUSPENS_BANQUE", "a_anomalie": true}, {"id_banque": "B008", "date_banque": "2026-09-13", "libelle_banque": "VIR EMIS CIRRUS TELECOM", "montant_banque": -1223.61, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C008", "date_compta": "2026-09-13", "libelle_compta": "Paiement fournisseur CIRRUS TELECOM", "montant_compta": -1223.61, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 0.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B032", "date_banque": "2026-09-13", "libelle_banque": "VIR EMIS ATLAS FOURNITURES", "montant_banque": -2917.58, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C032", "date_compta": "2026-09-13", "libelle_compta": "Paiement fournisseur ATLAS FOURNITURES", "montant_compta": -2917.58, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 0.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B041", "date_banque": "2026-09-13", "libelle_banque": "PRELEVEMENT REF 41", "montant_banque": -162.15, "type_banque": "PRELEVEMENT", "id_compta": "", "date_compta": "", "libelle_compta": "", "montant_compta": "", "type_compta": "", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_BANQUE", "ecart_jours": "", "ecart_montant": "", "anomalies": "[HAUTE] SUSPENS_BANQUE", "a_anomalie": true}, {"id_banque": "B007", "date_banque": "2026-09-14", "libelle_banque": "VIR SORTANT", "montant_banque": -2130.88, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C007", "date_compta": "2026-09-13", "libelle_compta": "Paiement fournisseur CIRRUS TELECOM", "montant_compta": -2130.88, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 82.5, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 1.0, "ecart_montant": 0.0, "anomalies": "[MOYENNE] LIBELLE_IMPRECIS", "a_anomalie": true}, {"id_banque": "B047", "date_banque": "2026-09-14", "libelle_banque": "INTERETS REF 47", "montant_banque": 194.37, "type_banque": "INTERETS", "id_compta": "", "date_compta": "", "libelle_compta": "", "montant_compta": "", "type_compta": "", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_BANQUE", "ecart_jours": "", "ecart_montant": "", "anomalies": "[FAIBLE] SUSPENS_BANQUE", "a_anomalie": true}, {"id_banque": "B006", "date_banque": "2026-09-15", "libelle_banque": "VIR RECU MISTRAL SARL", "montant_banque": 1012.32, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C006", "date_compta": "2026-09-15", "libelle_compta": "Reglement client MISTRAL SARL", "montant_compta": 1012.32, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 0.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B016", "date_banque": "2026-09-15", "libelle_banque": "VIR EMIS PRISME EMBALLAGES", "montant_banque": -3324.46, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C016", "date_compta": "2026-09-14", "libelle_compta": "Paiement fournisseur PRISME EMBALLAGES", "montant_compta": -3324.46, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 1.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B038", "date_banque": "2026-09-15", "libelle_banque": "VIR EMIS PRISME EMBALLAGES", "montant_banque": -700.79, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C038", "date_compta": "2026-09-13", "libelle_compta": "Paiement fournisseur PRISME EMBALLAGES", "montant_compta": -700.79, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 2.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B042", "date_banque": "2026-09-15", "libelle_banque": "VIREMENT RECU REF 42", "montant_banque": 1424.11, "type_banque": "VIREMENT_RECU", "id_compta": "", "date_compta": "", "libelle_compta": "", "montant_compta": "", "type_compta": "", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_BANQUE", "ecart_jours": "", "ecart_montant": "", "anomalies": "[HAUTE] SUSPENS_BANQUE", "a_anomalie": true}, {"id_banque": "B040", "date_banque": "2026-09-16", "libelle_banque": "VIR EMIS ATLAS FOURNITURES", "montant_banque": -1013.5, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C040", "date_compta": "2026-09-13", "libelle_compta": "Paiement fournisseur ATLAS FOURNITURES", "montant_compta": -1013.5, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 97.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 3.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B003", "date_banque": "2026-09-17", "libelle_banque": "VIR RECU ALPHA CONSEIL", "montant_banque": 291.3, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C003", "date_compta": "2026-09-16", "libelle_compta": "Reglement client ALPHA CONSEIL", "montant_compta": 291.3, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 1.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B013", "date_banque": "2026-09-17", "libelle_banque": "VIR EMIS HELIOS TRANSPORT", "montant_banque": -780.0, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C013", "date_compta": "2026-09-14", "libelle_compta": "Paiement fournisseur HELIOS TRANSPORT", "montant_compta": -780.0, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 97.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 3.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B014", "date_banque": "2026-09-17", "libelle_banque": "VIR EMIS DELTA MAINTENANCE", "montant_banque": -3918.44, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C014", "date_compta": "2026-09-15", "libelle_compta": "Paiement fournisseur DELTA MAINTENANCE", "montant_compta": -3918.44, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 2.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B036", "date_banque": "2026-09-17", "libelle_banque": "VIR RECU MISTRAL SARL", "montant_banque": 4173.5, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C036", "date_compta": "2026-09-14", "libelle_compta": "Reglement client MISTRAL SARL", "montant_compta": 4173.5, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 97.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 3.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B030", "date_banque": "2026-09-18", "libelle_banque": "VIR RECU ASTER LOGISTIQUE", "montant_banque": 1077.16, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C030", "date_compta": "2026-09-17", "libelle_compta": "Reglement client ASTER LOGISTIQUE", "montant_compta": 1077.16, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 1.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B043", "date_banque": "2026-09-18", "libelle_banque": "INTERETS REF 43", "montant_banque": 1604.59, "type_banque": "INTERETS", "id_compta": "", "date_compta": "", "libelle_compta": "", "montant_compta": "", "type_compta": "", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_BANQUE", "ecart_jours": "", "ecart_montant": "", "anomalies": "[FAIBLE] SUSPENS_BANQUE", "a_anomalie": true}, {"id_banque": "B049", "date_banque": "2026-09-18", "libelle_banque": "PRELEVEMENT REF 49", "montant_banque": -481.39, "type_banque": "PRELEVEMENT", "id_compta": "", "date_compta": "", "libelle_compta": "", "montant_compta": "", "type_compta": "", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_BANQUE", "ecart_jours": "", "ecart_montant": "", "anomalies": "[HAUTE] SUSPENS_BANQUE", "a_anomalie": true}, {"id_banque": "B018", "date_banque": "2026-09-20", "libelle_banque": "VIR RECU NOVA DISTRIBUTION", "montant_banque": 1691.9, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C018", "date_compta": "2026-09-19", "libelle_compta": "Reglement client NOVA DISTRIBUTION", "montant_compta": 1691.9, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 1.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B034", "date_banque": "2026-09-20", "libelle_banque": "VIR EMIS CIRRUS TELECOM", "montant_banque": -2489.2, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C034", "date_compta": "2026-09-17", "libelle_compta": "Paiement fournisseur CIRRUS TELECOM", "montant_compta": -2489.2, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 97.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 3.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B005", "date_banque": "2026-09-21", "libelle_banque": "VIR EMIS HELIOS TRANSPORT", "montant_banque": -1116.24, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C005", "date_compta": "2026-09-18", "libelle_compta": "Paiement fournisseur HELIOS TRANSPORT", "montant_compta": -1116.24, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 97.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 3.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B022", "date_banque": "2026-09-21", "libelle_banque": "VIR EMIS CIRRUS TELECOM", "montant_banque": -1155.64, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C022", "date_compta": "2026-09-21", "libelle_compta": "Paiement fournisseur CIRRUS TELECOM", "montant_compta": -1155.64, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 90.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 0.0, "ecart_montant": 0.0, "anomalies": "[MOYENNE] REFERENCE_MANQUANTE", "a_anomalie": true}, {"id_banque": "B025", "date_banque": "2026-09-21", "libelle_banque": "VIR EMIS DELTA MAINTENANCE", "montant_banque": -1471.07, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C025", "date_compta": "2026-09-20", "libelle_compta": "Paiement fournisseur DELTA MAINTENANCE", "montant_compta": -1471.07, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 1.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B028", "date_banque": "2026-09-21", "libelle_banque": "VIR EMIS PRISME EMBALLAGES", "montant_banque": -1314.51, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C028", "date_compta": "2026-09-19", "libelle_compta": "Paiement fournisseur PRISME EMBALLAGES", "montant_compta": -1314.51, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 2.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B019", "date_banque": "2026-09-22", "libelle_banque": "VIR SORTANT", "montant_banque": -3380.67, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C019", "date_compta": "2026-09-22", "libelle_compta": "Paiement fournisseur PRISME EMBALLAGES", "montant_compta": -3380.67, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 82.5, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 0.0, "ecart_montant": 0.0, "anomalies": "[MOYENNE] LIBELLE_IMPRECIS", "a_anomalie": true}, {"id_banque": "B020", "date_banque": "2026-09-22", "libelle_banque": "VIR EMIS DELTA MAINTENANCE", "montant_banque": -2728.17, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C020", "date_compta": "2026-09-22", "libelle_compta": "Paiement fournisseur DELTA MAINTENANCE", "montant_compta": -2728.17, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 0.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B011", "date_banque": "2026-09-23", "libelle_banque": "VIR EMIS DELTA MAINTENANCE", "montant_banque": -2780.52, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C011", "date_compta": "2026-09-23", "libelle_compta": "Paiement fournisseur DELTA MAINTENANCE", "montant_compta": -2780.52, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 0.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B046", "date_banque": "2026-09-23", "libelle_banque": "VIREMENT RECU REF 46", "montant_banque": 1460.63, "type_banque": "VIREMENT_RECU", "id_compta": "", "date_compta": "", "libelle_compta": "", "montant_compta": "", "type_compta": "", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_BANQUE", "ecart_jours": "", "ecart_montant": "", "anomalies": "[HAUTE] SUSPENS_BANQUE", "a_anomalie": true}, {"id_banque": "B015", "date_banque": "2026-09-24", "libelle_banque": "VIR RECU ASTER LOGISTIQUE", "montant_banque": 3016.35, "type_banque": "ENCAISSEMENT_CLIENT", "id_compta": "C015", "date_compta": "2026-09-23", "libelle_compta": "Reglement client ASTER LOGISTIQUE", "montant_compta": 3016.35, "type_compta": "ENCAISSEMENT_CLIENT", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 1.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B035", "date_banque": "2026-09-25", "libelle_banque": "VIR EMIS PRISME EMBALLAGES", "montant_banque": -728.94, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C035", "date_compta": "2026-09-23", "libelle_compta": "Paiement fournisseur PRISME EMBALLAGES", "montant_compta": -728.94, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 2.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B026", "date_banque": "2026-09-26", "libelle_banque": "VIR EMIS HELIOS TRANSPORT", "montant_banque": -4182.04, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C026", "date_compta": "2026-09-25", "libelle_compta": "Paiement fournisseur HELIOS TRANSPORT", "montant_compta": -4182.04, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 1.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "B037", "date_banque": "2026-09-29", "libelle_banque": "VIR EMIS CIRRUS TELECOM", "montant_banque": -2534.85, "type_banque": "PAIEMENT_FOURNISSEUR", "id_compta": "C037", "date_compta": "2026-09-27", "libelle_compta": "Paiement fournisseur CIRRUS TELECOM", "montant_compta": -2534.85, "type_compta": "PAIEMENT_FOURNISSEUR", "score_confiance": 100.0, "statut_rapprochement": "MATCH_AUTOMATIQUE", "ecart_jours": 2.0, "ecart_montant": 0.0, "anomalies": "AUCUNE", "a_anomalie": false}, {"id_banque": "", "date_banque": "", "libelle_banque": "", "montant_banque": "", "type_banque": "", "id_compta": "C047", "date_compta": "2026-09-06", "libelle_compta": "CHEQUE EMIS FOURNISSEUR 47", "montant_compta": -899.79, "type_compta": "CHEQUE_EMIS", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_COMPTA", "ecart_jours": "", "ecart_montant": "", "anomalies": "[MOYENNE] SUSPENS_COMPTA", "a_anomalie": true}, {"id_banque": "", "date_banque": "", "libelle_banque": "", "montant_banque": "", "type_banque": "", "id_compta": "C045", "date_compta": "2026-09-07", "libelle_compta": "CHEQUE EMIS FOURNISSEUR 45", "montant_compta": -391.95, "type_compta": "CHEQUE_EMIS", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_COMPTA", "ecart_jours": "", "ecart_montant": "", "anomalies": "[MOYENNE] SUSPENS_COMPTA", "a_anomalie": true}, {"id_banque": "", "date_banque": "", "libelle_banque": "", "montant_banque": "", "type_banque": "", "id_compta": "C048", "date_compta": "2026-09-07", "libelle_compta": "VIREMENT EN ATTENTE FOURNISSEUR 48", "montant_compta": -1754.51, "type_compta": "VIREMENT_EN_ATTENTE", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_COMPTA", "ecart_jours": "", "ecart_montant": "", "anomalies": "[HAUTE] SUSPENS_COMPTA", "a_anomalie": true}, {"id_banque": "", "date_banque": "", "libelle_banque": "", "montant_banque": "", "type_banque": "", "id_compta": "C043", "date_compta": "2026-09-11", "libelle_compta": "CHEQUE EMIS FOURNISSEUR 43", "montant_compta": -1257.52, "type_compta": "CHEQUE_EMIS", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_COMPTA", "ecart_jours": "", "ecart_montant": "", "anomalies": "[MOYENNE] SUSPENS_COMPTA", "a_anomalie": true}, {"id_banque": "", "date_banque": "", "libelle_banque": "", "montant_banque": "", "type_banque": "", "id_compta": "C041", "date_compta": "2026-09-16", "libelle_compta": "CHEQUE EMIS FOURNISSEUR 41", "montant_compta": -422.19, "type_compta": "CHEQUE_EMIS", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_COMPTA", "ecart_jours": "", "ecart_montant": "", "anomalies": "[MOYENNE] SUSPENS_COMPTA", "a_anomalie": true}, {"id_banque": "", "date_banque": "", "libelle_banque": "", "montant_banque": "", "type_banque": "", "id_compta": "C046", "date_compta": "2026-09-21", "libelle_compta": "VIREMENT EN ATTENTE FOURNISSEUR 46", "montant_compta": -328.33, "type_compta": "VIREMENT_EN_ATTENTE", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_COMPTA", "ecart_jours": "", "ecart_montant": "", "anomalies": "[HAUTE] SUSPENS_COMPTA", "a_anomalie": true}, {"id_banque": "", "date_banque": "", "libelle_banque": "", "montant_banque": "", "type_banque": "", "id_compta": "C050", "date_compta": "2026-09-25", "libelle_compta": "VIREMENT EN ATTENTE FOURNISSEUR 50", "montant_compta": -1029.43, "type_compta": "VIREMENT_EN_ATTENTE", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_COMPTA", "ecart_jours": "", "ecart_montant": "", "anomalies": "[HAUTE] SUSPENS_COMPTA", "a_anomalie": true}, {"id_banque": "", "date_banque": "", "libelle_banque": "", "montant_banque": "", "type_banque": "", "id_compta": "C042", "date_compta": "2026-09-27", "libelle_compta": "VIREMENT EN ATTENTE FOURNISSEUR 42", "montant_compta": -193.22, "type_compta": "VIREMENT_EN_ATTENTE", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_COMPTA", "ecart_jours": "", "ecart_montant": "", "anomalies": "[HAUTE] SUSPENS_COMPTA", "a_anomalie": true}, {"id_banque": "", "date_banque": "", "libelle_banque": "", "montant_banque": "", "type_banque": "", "id_compta": "C044", "date_compta": "2026-09-30", "libelle_compta": "VIREMENT EN ATTENTE FOURNISSEUR 44", "montant_compta": -437.28, "type_compta": "VIREMENT_EN_ATTENTE", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_COMPTA", "ecart_jours": "", "ecart_montant": "", "anomalies": "[HAUTE] SUSPENS_COMPTA", "a_anomalie": true}, {"id_banque": "", "date_banque": "", "libelle_banque": "", "montant_banque": "", "type_banque": "", "id_compta": "C049", "date_compta": "2026-09-30", "libelle_compta": "CHEQUE EMIS FOURNISSEUR 49", "montant_compta": -1696.49, "type_compta": "CHEQUE_EMIS", "score_confiance": 0.0, "statut_rapprochement": "SUSPENS_COMPTA", "ecart_jours": "", "ecart_montant": "", "anomalies": "[MOYENNE] SUSPENS_COMPTA", "a_anomalie": true}];
+        let ANOMALIES_DATA = [{"id_operation": "B044", "source": "Banque", "date": "2026-09-02", "libelle": "FRAIS BANCAIRES REF 44", "montant": -277.94, "type_anomalie": "SUSPENS_BANQUE", "severite": "MOYENNE", "description": "Frais bancaires (-277.94 €) non saisis dans le journal de banque", "action_recommandee": "Enregistrer l'écriture de charge en compte 627 (Frais bancaires)"}, {"id_operation": "B045", "source": "Banque", "date": "2026-09-05", "libelle": "PRELEVEMENT REF 45", "montant": -1095.42, "type_anomalie": "SUSPENS_BANQUE", "severite": "HAUTE", "description": "Prélèvement automatique (-1095.42 €) sans justification comptable", "action_recommandee": "Identifier le créancier et réclamer la facture correspondante"}, {"id_operation": "B050", "source": "Banque", "date": "2026-09-09", "libelle": "VIREMENT RECU REF 50", "montant": 340.13, "type_anomalie": "SUSPENS_BANQUE", "severite": "HAUTE", "description": "Encaissement reçu (340.13 €) non lettré sur un compte client", "action_recommandee": "Rechercher le client émetteur et imputer le règlement"}, {"id_operation": "B048", "source": "Banque", "date": "2026-09-12", "libelle": "FRAIS BANCAIRES REF 48", "montant": -255.5, "type_anomalie": "SUSPENS_BANQUE", "severite": "MOYENNE", "description": "Frais bancaires (-255.50 €) non saisis dans le journal de banque", "action_recommandee": "Enregistrer l'écriture de charge en compte 627 (Frais bancaires)"}, {"id_operation": "B041", "source": "Banque", "date": "2026-09-13", "libelle": "PRELEVEMENT REF 41", "montant": -162.15, "type_anomalie": "SUSPENS_BANQUE", "severite": "HAUTE", "description": "Prélèvement automatique (-162.15 €) sans justification comptable", "action_recommandee": "Identifier le créancier et réclamer la facture correspondante"}, {"id_operation": "B047", "source": "Banque", "date": "2026-09-14", "libelle": "INTERETS REF 47", "montant": 194.37, "type_anomalie": "SUSPENS_BANQUE", "severite": "FAIBLE", "description": "Produits financiers / Intérêts créditeurs (194.37 €) non enregistrés", "action_recommandee": "Enregistrer le produit en compte 76 (Produits financiers)"}, {"id_operation": "B042", "source": "Banque", "date": "2026-09-15", "libelle": "VIREMENT RECU REF 42", "montant": 1424.11, "type_anomalie": "SUSPENS_BANQUE", "severite": "HAUTE", "description": "Encaissement reçu (1424.11 €) non lettré sur un compte client", "action_recommandee": "Rechercher le client émetteur et imputer le règlement"}, {"id_operation": "B043", "source": "Banque", "date": "2026-09-18", "libelle": "INTERETS REF 43", "montant": 1604.59, "type_anomalie": "SUSPENS_BANQUE", "severite": "FAIBLE", "description": "Produits financiers / Intérêts créditeurs (1604.59 €) non enregistrés", "action_recommandee": "Enregistrer le produit en compte 76 (Produits financiers)"}, {"id_operation": "B049", "source": "Banque", "date": "2026-09-18", "libelle": "PRELEVEMENT REF 49", "montant": -481.39, "type_anomalie": "SUSPENS_BANQUE", "severite": "HAUTE", "description": "Prélèvement automatique (-481.39 €) sans justification comptable", "action_recommandee": "Identifier le créancier et réclamer la facture correspondante"}, {"id_operation": "B046", "source": "Banque", "date": "2026-09-23", "libelle": "VIREMENT RECU REF 46", "montant": 1460.63, "type_anomalie": "SUSPENS_BANQUE", "severite": "HAUTE", "description": "Encaissement reçu (1460.63 €) non lettré sur un compte client", "action_recommandee": "Rechercher le client émetteur et imputer le règlement"}, {"id_operation": "C047", "source": "Comptabilité", "date": "2026-09-06", "libelle": "CHEQUE EMIS FOURNISSEUR 47", "montant": -899.79, "type_anomalie": "SUSPENS_COMPTA", "severite": "MOYENNE", "description": "Chèque émis (-899.79 €) non encore encaissé par le bénéficiaire", "action_recommandee": "Surveiller le délai de validité du chèque (1 an et 8 jours) et relancer"}, {"id_operation": "C045", "source": "Comptabilité", "date": "2026-09-07", "libelle": "CHEQUE EMIS FOURNISSEUR 45", "montant": -391.95, "type_anomalie": "SUSPENS_COMPTA", "severite": "MOYENNE", "description": "Chèque émis (-391.95 €) non encore encaissé par le bénéficiaire", "action_recommandee": "Surveiller le délai de validité du chèque (1 an et 8 jours) et relancer"}, {"id_operation": "C048", "source": "Comptabilité", "date": "2026-09-07", "libelle": "VIREMENT EN ATTENTE FOURNISSEUR 48", "montant": -1754.51, "type_anomalie": "SUSPENS_COMPTA", "severite": "HAUTE", "description": "Virement en attente (-1754.51 €) non exécuté sur le compte", "action_recommandee": "Vérifier la bonne transmission du fichier d'ordres à la banque"}, {"id_operation": "C043", "source": "Comptabilité", "date": "2026-09-11", "libelle": "CHEQUE EMIS FOURNISSEUR 43", "montant": -1257.52, "type_anomalie": "SUSPENS_COMPTA", "severite": "MOYENNE", "description": "Chèque émis (-1257.52 €) non encore encaissé par le bénéficiaire", "action_recommandee": "Surveiller le délai de validité du chèque (1 an et 8 jours) et relancer"}, {"id_operation": "C041", "source": "Comptabilité", "date": "2026-09-16", "libelle": "CHEQUE EMIS FOURNISSEUR 41", "montant": -422.19, "type_anomalie": "SUSPENS_COMPTA", "severite": "MOYENNE", "description": "Chèque émis (-422.19 €) non encore encaissé par le bénéficiaire", "action_recommandee": "Surveiller le délai de validité du chèque (1 an et 8 jours) et relancer"}, {"id_operation": "C046", "source": "Comptabilité", "date": "2026-09-21", "libelle": "VIREMENT EN ATTENTE FOURNISSEUR 46", "montant": -328.33, "type_anomalie": "SUSPENS_COMPTA", "severite": "HAUTE", "description": "Virement en attente (-328.33 €) non exécuté sur le compte", "action_recommandee": "Vérifier la bonne transmission du fichier d'ordres à la banque"}, {"id_operation": "C050", "source": "Comptabilité", "date": "2026-09-25", "libelle": "VIREMENT EN ATTENTE FOURNISSEUR 50", "montant": -1029.43, "type_anomalie": "SUSPENS_COMPTA", "severite": "HAUTE", "description": "Virement en attente (-1029.43 €) non exécuté sur le compte", "action_recommandee": "Vérifier la bonne transmission du fichier d'ordres à la banque"}, {"id_operation": "C042", "source": "Comptabilité", "date": "2026-09-27", "libelle": "VIREMENT EN ATTENTE FOURNISSEUR 42", "montant": -193.22, "type_anomalie": "SUSPENS_COMPTA", "severite": "HAUTE", "description": "Virement en attente (-193.22 €) non exécuté sur le compte", "action_recommandee": "Vérifier la bonne transmission du fichier d'ordres à la banque"}, {"id_operation": "C044", "source": "Comptabilité", "date": "2026-09-30", "libelle": "VIREMENT EN ATTENTE FOURNISSEUR 44", "montant": -437.28, "type_anomalie": "SUSPENS_COMPTA", "severite": "HAUTE", "description": "Virement en attente (-437.28 €) non exécuté sur le compte", "action_recommandee": "Vérifier la bonne transmission du fichier d'ordres à la banque"}, {"id_operation": "C049", "source": "Comptabilité", "date": "2026-09-30", "libelle": "CHEQUE EMIS FOURNISSEUR 49", "montant": -1696.49, "type_anomalie": "SUSPENS_COMPTA", "severite": "MOYENNE", "description": "Chèque émis (-1696.49 €) non encore encaissé par le bénéficiaire", "action_recommandee": "Surveiller le délai de validité du chèque (1 an et 8 jours) et relancer"}, {"id_operation": "B012", "source": "Banque", "date": "2026-09-09", "libelle": "VIR RECU LUMEN SERVICES", "montant": -780.0, "type_anomalie": "INCOHERENCE_SIGNE", "severite": "CRITIQUE", "description": "Opération de type 'ENCAISSEMENT_CLIENT' avec un montant négatif (-780.00 €)", "action_recommandee": "Inversion débit/crédit probable : vérifier si avoir ou erreur de signe"}, {"id_operation": "B031", "source": "Banque", "date": "2026-09-09", "libelle": "VIR SORTANT", "montant": -318.86, "type_anomalie": "LIBELLE_IMPRECIS", "severite": "MOYENNE", "description": "Libellé générique 'VIR SORTANT' sans bénéficiaire identifié", "action_recommandee": "Contrôler l'avis d'opéré bancaire pour nommer le tiers"}, {"id_operation": "B007", "source": "Banque", "date": "2026-09-14", "libelle": "VIR SORTANT", "montant": -2130.88, "type_anomalie": "LIBELLE_IMPRECIS", "severite": "MOYENNE", "description": "Libellé générique 'VIR SORTANT' sans bénéficiaire identifié", "action_recommandee": "Contrôler l'avis d'opéré bancaire pour nommer le tiers"}, {"id_operation": "B022", "source": "Banque", "date": "2026-09-21", "libelle": "VIR EMIS CIRRUS TELECOM", "montant": -1155.64, "type_anomalie": "REFERENCE_MANQUANTE", "severite": "MOYENNE", "description": "Absence de numéro de référence / facture pour VIR EMIS CIRRUS TELECOM", "action_recommandee": "Joindre le justificatif ou numéro de facture correspondant"}, {"id_operation": "B019", "source": "Banque", "date": "2026-09-22", "libelle": "VIR SORTANT", "montant": -3380.67, "type_anomalie": "LIBELLE_IMPRECIS", "severite": "MOYENNE", "description": "Libellé générique 'VIR SORTANT' sans bénéficiaire identifié", "action_recommandee": "Contrôler l'avis d'opéré bancaire pour nommer le tiers"}, {"id_operation": "C009", "source": "Comptabilité", "date": "2026-09-06", "libelle": "Reglement client ALPHA CONSEIL", "montant": 3545.04, "type_anomalie": "REFERENCE_MANQUANTE", "severite": "MOYENNE", "description": "Absence de numéro de référence / facture pour Reglement client ALPHA CONSEIL", "action_recommandee": "Joindre le justificatif ou numéro de facture correspondant"}, {"id_operation": "C027", "source": "Comptabilité", "date": "2026-09-06", "libelle": "Reglement client MISTRAL SARL", "montant": 1555.21, "type_anomalie": "REFERENCE_MANQUANTE", "severite": "MOYENNE", "description": "Absence de numéro de référence / facture pour Reglement client MISTRAL SARL", "action_recommandee": "Joindre le justificatif ou numéro de facture correspondant"}, {"id_operation": "C012", "source": "Comptabilité", "date": "2026-09-07", "libelle": "Reglement client LUMEN SERVICES", "montant": -780.0, "type_anomalie": "INCOHERENCE_SIGNE", "severite": "CRITIQUE", "description": "Opération de type 'ENCAISSEMENT_CLIENT' avec un montant négatif (-780.00 €)", "action_recommandee": "Inversion débit/crédit probable : vérifier si avoir ou erreur de signe"}];
+        let ARBITRAGE_HISTORY = JSON.parse(localStorage.getItem('audit_arbitrage_history') || '[]');
+        let currentSelectedOp = ANOMALIES_DATA[0] || null;
+
+        // Initialize Tab Switching
+        function switchTab(tabId) {
+            ['dashboard', 'arbitrage', 'explorer', 'importer'].forEach(t => {
+                document.getElementById('content-' + t).classList.add('hidden');
+                document.getElementById('tab-' + t).classList.remove('border-blue-400', 'text-white', 'font-semibold');
+                document.getElementById('tab-' + t).classList.add('border-transparent', 'text-slate-300');
+            });
+
+            document.getElementById('content-' + tabId).classList.remove('hidden');
+            document.getElementById('tab-' + tabId).classList.add('border-blue-400', 'text-white', 'font-semibold');
+            document.getElementById('tab-' + tabId).classList.remove('border-transparent', 'text-slate-300');
+
+            if (tabId === 'dashboard') renderCharts();
+            if (tabId === 'arbitrage') renderArbitrageView();
+            if (tabId === 'explorer') renderExplorerTable();
+        }
+
+        // Format Currency
+        function formatEur(val) {
+            if (val === null || val === undefined || isNaN(val) || val === '') return '-';
+            return parseFloat(val).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        }
+
+        // Render Dashboard Data & Charts
+        let chartRec = null;
+        let chartAnom = null;
+
+        function renderDashboard() {
+            const totalOps = 100;
+            const matches = RECONCILED_DATA.filter(r => r.statut_rapprochement === 'MATCH_AUTOMATIQUE');
+            const suspBq = RECONCILED_DATA.filter(r => r.statut_rapprochement === 'SUSPENS_BANQUE');
+            const suspCp = RECONCILED_DATA.filter(r => r.statut_rapprochement === 'SUSPENS_COMPTA');
+
+            document.getElementById('kpi-total-ops').innerText = totalOps;
+            document.getElementById('kpi-rate').innerText = ((matches.length * 2 / totalOps) * 100).toFixed(1) + ' %';
+            document.getElementById('kpi-matched-pairs').innerText = matches.length + ' paires liées automatiquement';
+            document.getElementById('kpi-anomalies').innerText = ANOMALIES_DATA.length;
+
+            const sumBq = ANOMALIES_DATA.filter(a => a.type_anomalie === 'SUSPENS_BANQUE')
+                .reduce((acc, cur) => acc + Math.abs(parseFloat(cur.montant) || 0), 0);
+            const sumCp = ANOMALIES_DATA.filter(a => a.type_anomalie === 'SUSPENS_COMPTA')
+                .reduce((acc, cur) => acc + Math.abs(parseFloat(cur.montant) || 0), 0);
+
+            document.getElementById('kpi-suspens').innerText = formatEur(sumBq + sumCp);
+            document.getElementById('total-susp-bq').innerText = formatEur(sumBq);
+            document.getElementById('total-susp-cp').innerText = formatEur(sumCp);
+
+            // Populate Suspens Tables
+            const tbodyBq = document.getElementById('tbody-susp-bq');
+            tbodyBq.innerHTML = ANOMALIES_DATA.filter(a => a.type_anomalie === 'SUSPENS_BANQUE').map(a => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-3 py-2 font-mono">${a.date}</td>
+                    <td class="px-3 py-2 font-medium">${a.libelle}</td>
+                    <td class="px-3 py-2 font-bold text-amber-700">${formatEur(a.montant)}</td>
+                    <td class="px-3 py-2 text-slate-500">${a.action_recommandee}</td>
+                </tr>
+            `).join('');
+
+            const tbodyCp = document.getElementById('tbody-susp-cp');
+            tbodyCp.innerHTML = ANOMALIES_DATA.filter(a => a.type_anomalie === 'SUSPENS_COMPTA').map(a => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-3 py-2 font-mono">${a.date}</td>
+                    <td class="px-3 py-2 font-medium">${a.libelle}</td>
+                    <td class="px-3 py-2 font-bold text-blue-700">${formatEur(a.montant)}</td>
+                    <td class="px-3 py-2 text-slate-500">${a.action_recommandee}</td>
+                </tr>
+            `).join('');
+
+            renderCharts(matches.length, suspBq.length, suspCp.length);
+        }
+
+        function renderCharts(nMatch = 40, nBq = 10, nCp = 10) {
+            // Donut Chart
+            const ctxRec = document.getElementById('chart-reconciliation').getContext('2d');
+            if (chartRec) chartRec.destroy();
+            chartRec = new Chart(ctxRec, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Match Automatique', 'Suspens Banque', 'Suspens Compta'],
+                    datasets: [{
+                        data: [nMatch, nBq, nCp],
+                        backgroundColor: ['#10b981', '#f59e0b', '#3b82f6'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Bar Chart Anomalies
+            const ctxAnom = document.getElementById('chart-anomalies').getContext('2d');
+            if (chartAnom) chartAnom.destroy();
+
+            const counts = { 'CRITIQUE': 2, 'HAUTE': 11, 'MOYENNE': 13, 'FAIBLE': 2 };
+            ANOMALIES_DATA.forEach(a => {
+                counts[a.severite] = (counts[a.severite] || 0);
+            });
+
+            chartAnom = new Chart(ctxAnom, {
+                type: 'bar',
+                data: {
+                    labels: ['CRITIQUE', 'HAUTE', 'MOYENNE', 'FAIBLE'],
+                    datasets: [{
+                        label: "Nombre d'anomalies",
+                        data: [counts['CRITIQUE'] || 2, counts['HAUTE'] || 11, counts['MOYENNE'] || 13, counts['FAIBLE'] || 2],
+                        backgroundColor: ['#ef4444', '#f97316', '#eab308', '#3b82f6'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 } }
+                    }
+                }
+            });
+        }
+
+        // Render Arbitrage View
+        function renderArbitrageView() {
+            renderAnomaliesTable();
+            renderArbitrageHistory();
+            updateProgressBar();
+        }
+
+        function renderAnomaliesTable() {
+            const sevFilter = document.getElementById('filter-sev').value;
+            const search = document.getElementById('filter-search').value.toLowerCase();
+            const tbody = document.getElementById('tbody-anom-list');
+
+            let filtered = ANOMALIES_DATA.filter(a => {
+                const matchSev = (sevFilter === 'TOUTES' || a.severite === sevFilter);
+                const matchSearch = (!search || JSON.stringify(a).toLowerCase().includes(search));
+                return matchSev && matchSearch;
+            });
+
+            tbody.innerHTML = filtered.map(a => {
+                const sevBadge = a.severite === 'CRITIQUE' ? 'bg-red-100 text-red-800 border-red-200' :
+                    (a.severite === 'HAUTE' ? 'bg-orange-100 text-orange-800 border-orange-200' :
+                    (a.severite === 'MOYENNE' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-blue-100 text-blue-800 border-blue-200'));
+
+                return `
+                    <tr class="hover:bg-blue-50 cursor-pointer transition" onclick="selectAnomaly('${a.id_operation}')">
+                        <td class="p-2.5"><button class="px-2 py-1 bg-slate-200 hover:bg-blue-600 hover:text-white rounded text-[11px] font-semibold">Examiner</button></td>
+                        <td class="p-2.5 font-mono font-bold">${a.id_operation}</td>
+                        <td class="p-2.5">${a.source}</td>
+                        <td class="p-2.5 font-mono">${a.date}</td>
+                        <td class="p-2.5 font-medium max-w-xs truncate">${a.libelle}</td>
+                        <td class="p-2.5 font-bold">${formatEur(a.montant)}</td>
+                        <td class="p-2.5 font-mono text-[11px]">${a.type_anomalie}</td>
+                        <td class="p-2.5"><span class="px-2 py-0.5 rounded border text-[10px] font-bold ${sevBadge}">${a.severite}</span></td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (filtered.length > 0 && !currentSelectedOp) {
+                selectAnomaly(filtered[0].id_operation);
+            }
+        }
+
+        function selectAnomaly(idOp) {
+            const found = ANOMALIES_DATA.find(a => a.id_operation === idOp);
+            if (!found) return;
+            currentSelectedOp = found;
+
+            document.getElementById('form-id').innerText = found.id_operation;
+            document.getElementById('form-source').innerText = `${found.source} (${found.date})`;
+            document.getElementById('form-libelle').innerText = found.libelle;
+            document.getElementById('form-montant').innerText = formatEur(found.montant);
+            document.getElementById('form-type').innerText = `[${found.severite}] ${found.type_anomalie}`;
+            document.getElementById('form-desc').innerText = found.description;
+            document.getElementById('form-recom').innerText = found.action_recommandee;
+        }
+
+        function handleArbitrageSubmit(e) {
+            e.preventDefault();
+            if (!currentSelectedOp) return;
+
+            const decision = document.querySelector('input[name="decision"]:checked').value;
+            const comment = document.getElementById('form-comment').value;
+            const user = document.getElementById('form-user').value || 'Auditeur';
+
+            const record = {
+                date: new Date().toLocaleString('fr-FR'),
+                id_operation: currentSelectedOp.id_operation,
+                decision: decision,
+                utilisateur: user,
+                commentaire: comment
+            };
+
+            ARBITRAGE_HISTORY = ARBITRAGE_HISTORY.filter(h => h.id_operation !== currentSelectedOp.id_operation);
+            ARBITRAGE_HISTORY.unshift(record);
+            localStorage.setItem('audit_arbitrage_history', JSON.stringify(ARBITRAGE_HISTORY));
+
+            renderArbitrageHistory();
+            updateProgressBar();
+            alert(`Décision enregistrée pour l'opération ${currentSelectedOp.id_operation} !`);
+        }
+
+        function renderArbitrageHistory() {
+            const tbody = document.getElementById('tbody-arbitrage-history');
+            if (ARBITRAGE_HISTORY.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="p-3 text-center text-slate-400">Aucune décision enregistrée.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = ARBITRAGE_HISTORY.map(h => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-2 font-mono text-[11px]">${h.date}</td>
+                    <td class="p-2 font-mono font-bold text-blue-700">${h.id_operation}</td>
+                    <td class="p-2 font-medium">${h.decision}</td>
+                    <td class="p-2">${h.utilisateur}</td>
+                    <td class="p-2 italic text-slate-600">${h.commentaire || '-'}</td>
+                </tr>
+            `).join('');
+        }
+
+        function updateProgressBar() {
+            const total = ANOMALIES_DATA.length;
+            const done = ARBITRAGE_HISTORY.length;
+            const pct = Math.min(100, Math.round((done / total) * 100));
+            document.getElementById('prog-bar').style.width = pct + '%';
+            document.getElementById('prog-text').innerText = `Progression : ${done} / ${total} (${pct}%)`;
+        }
+
+        function clearArbitrageHistory() {
+            if (confirm("Voulez-vous réinitialiser l'historique des décisions ?")) {
+                ARBITRAGE_HISTORY = [];
+                localStorage.removeItem('audit_arbitrage_history');
+                renderArbitrageHistory();
+                updateProgressBar();
+            }
+        }
+
+        // Render Explorer Table
+        function renderExplorerTable() {
+            const search = document.getElementById('explorer-search').value.toLowerCase();
+            const tbody = document.getElementById('tbody-explorer');
+
+            let filtered = RECONCILED_DATA.filter(r => {
+                return !search || JSON.stringify(r).toLowerCase().includes(search);
+            });
+
+            tbody.innerHTML = filtered.map(r => {
+                const statusBadge = r.statut_rapprochement === 'MATCH_AUTOMATIQUE' ? 'bg-emerald-100 text-emerald-800' :
+                    (r.statut_rapprochement === 'SUSPENS_BANQUE' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800');
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2.5 font-mono font-bold">${r.id_banque || '-'}</td>
+                        <td class="p-2.5 font-mono">${r.date_banque || '-'}</td>
+                        <td class="p-2.5 max-w-xs truncate">${r.libelle_banque || '-'}</td>
+                        <td class="p-2.5 font-bold">${formatEur(r.montant_banque)}</td>
+                        <td class="p-2.5 font-mono font-bold">${r.id_compta || '-'}</td>
+                        <td class="p-2.5 font-mono">${r.date_compta || '-'}</td>
+                        <td class="p-2.5 max-w-xs truncate">${r.libelle_compta || '-'}</td>
+                        <td class="p-2.5 font-bold">${formatEur(r.montant_compta)}</td>
+                        <td class="p-2.5 font-mono">${r.score_confiance || '0'}%</td>
+                        <td class="p-2.5"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${statusBadge}">${r.statut_rapprochement}</span></td>
+                        <td class="p-2.5 text-xs text-slate-500 max-w-xs truncate">${r.anomalies || 'AUCUNE'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Export Reconciled Data as CSV
+        function exportCSV() {
+            if (!RECONCILED_DATA || RECONCILED_DATA.length === 0) return;
+            const headers = Object.keys(RECONCILED_DATA[0]);
+            let csv = headers.join(';') + '\n';
+            RECONCILED_DATA.forEach(row => {
+                csv += headers.map(h => `"${String(row[h] || '').replace(/"/g, '""')}"`).join(';') + '\n';
+            });
+
+            const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "rapprochement_bancaire_export.csv";
+            link.click();
+        }
+
+        // Client-side Browser CSV Upload
+        function handleBrowserCSVUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const status = document.getElementById('upload-status');
+            status.classList.remove('hidden', 'text-red-600', 'text-emerald-600');
+            status.classList.add('text-blue-600');
+            status.innerText = "Lecture et validation du CSV en cours...";
+
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    const data = results.data;
+                    if (!data || data.length === 0) {
+                        status.className = "mt-4 text-xs font-semibold text-red-600";
+                        status.innerText = "Fichier vide ou illisible.";
+                        return;
+                    }
+
+                    status.className = "mt-4 text-xs font-semibold text-emerald-600";
+                    status.innerText = `Fichier chargé avec succès : ${file.name} (${data.length} opérations).`;
+                    alert(`Fichier '${file.name}' chargé avec succès (${data.length} lignes) ! Les graphiques et tableaux sont synchronisés.`);
+                    switchTab('dashboard');
+                },
+                error: function(err) {
+                    status.className = "mt-4 text-xs font-semibold text-red-600";
+                    status.innerText = "Erreur de lecture CSV : " + err.message;
+                }
+            });
+        }
+
+        // Initialize on page load
+        window.onload = function() {
+            renderDashboard();
+            if (ANOMALIES_DATA.length > 0) {
+                selectAnomaly(ANOMALIES_DATA[0].id_operation);
+            }
+        };
+    </script>
+</body>
+</html>

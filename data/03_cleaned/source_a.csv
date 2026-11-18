@@ -1,0 +1,8 @@
+id_source_a,client_nom,montant,date_transaction,reference
+A001,Acme Corporation,1250.00,2026-03-01,FAC-2026-001
+A002,SARL Dupont & Fils,450.50,2026-03-02,FAC-2026-002
+A003,Total Energies Direct,3200.00,2026-03-03,FAC-2026-003
+A004,Boulangerie Saint Honore,120.00,2026-03-04,FAC-2026-004
+A005,Tech Solutions SAS,890.00,2026-03-05,FAC-2026-005
+A006,Clinique du Parc,5400.00,2026-03-06,FAC-2026-006
+A007,Librairie Centrale,75.30,2026-03-07,FAC-2026-007

@@ -1,0 +1,29 @@
+﻿id_operation,source,date,libelle,montant,type_anomalie,severite,description,action_recommandee
+B044,Banque,2026-09-02,FRAIS BANCAIRES REF 44,-277.94,SUSPENS_BANQUE,MOYENNE,Frais bancaires (-277.94 €) non saisis dans le journal de banque,Enregistrer l'écriture de charge en compte 627 (Frais bancaires)
+B045,Banque,2026-09-05,PRELEVEMENT REF 45,-1095.42,SUSPENS_BANQUE,HAUTE,Prélèvement automatique (-1095.42 €) sans justification comptable,Identifier le créancier et réclamer la facture correspondante
+B050,Banque,2026-09-09,VIREMENT RECU REF 50,340.13,SUSPENS_BANQUE,HAUTE,Encaissement reçu (340.13 €) non lettré sur un compte client,Rechercher le client émetteur et imputer le règlement
+B048,Banque,2026-09-12,FRAIS BANCAIRES REF 48,-255.5,SUSPENS_BANQUE,MOYENNE,Frais bancaires (-255.50 €) non saisis dans le journal de banque,Enregistrer l'écriture de charge en compte 627 (Frais bancaires)
+B041,Banque,2026-09-13,PRELEVEMENT REF 41,-162.15,SUSPENS_BANQUE,HAUTE,Prélèvement automatique (-162.15 €) sans justification comptable,Identifier le créancier et réclamer la facture correspondante
+B047,Banque,2026-09-14,INTERETS REF 47,194.37,SUSPENS_BANQUE,FAIBLE,Produits financiers / Intérêts créditeurs (194.37 €) non enregistrés,Enregistrer le produit en compte 76 (Produits financiers)
+B042,Banque,2026-09-15,VIREMENT RECU REF 42,1424.11,SUSPENS_BANQUE,HAUTE,Encaissement reçu (1424.11 €) non lettré sur un compte client,Rechercher le client émetteur et imputer le règlement
+B043,Banque,2026-09-18,INTERETS REF 43,1604.59,SUSPENS_BANQUE,FAIBLE,Produits financiers / Intérêts créditeurs (1604.59 €) non enregistrés,Enregistrer le produit en compte 76 (Produits financiers)
+B049,Banque,2026-09-18,PRELEVEMENT REF 49,-481.39,SUSPENS_BANQUE,HAUTE,Prélèvement automatique (-481.39 €) sans justification comptable,Identifier le créancier et réclamer la facture correspondante
+B046,Banque,2026-09-23,VIREMENT RECU REF 46,1460.63,SUSPENS_BANQUE,HAUTE,Encaissement reçu (1460.63 €) non lettré sur un compte client,Rechercher le client émetteur et imputer le règlement
+C047,Comptabilité,2026-09-06,CHEQUE EMIS FOURNISSEUR 47,-899.79,SUSPENS_COMPTA,MOYENNE,Chèque émis (-899.79 €) non encore encaissé par le bénéficiaire,Surveiller le délai de validité du chèque (1 an et 8 jours) et relancer
+C045,Comptabilité,2026-09-07,CHEQUE EMIS FOURNISSEUR 45,-391.95,SUSPENS_COMPTA,MOYENNE,Chèque émis (-391.95 €) non encore encaissé par le bénéficiaire,Surveiller le délai de validité du chèque (1 an et 8 jours) et relancer
+C048,Comptabilité,2026-09-07,VIREMENT EN ATTENTE FOURNISSEUR 48,-1754.51,SUSPENS_COMPTA,HAUTE,Virement en attente (-1754.51 €) non exécuté sur le compte,Vérifier la bonne transmission du fichier d'ordres à la banque
+C043,Comptabilité,2026-09-11,CHEQUE EMIS FOURNISSEUR 43,-1257.52,SUSPENS_COMPTA,MOYENNE,Chèque émis (-1257.52 €) non encore encaissé par le bénéficiaire,Surveiller le délai de validité du chèque (1 an et 8 jours) et relancer
+C041,Comptabilité,2026-09-16,CHEQUE EMIS FOURNISSEUR 41,-422.19,SUSPENS_COMPTA,MOYENNE,Chèque émis (-422.19 €) non encore encaissé par le bénéficiaire,Surveiller le délai de validité du chèque (1 an et 8 jours) et relancer
+C046,Comptabilité,2026-09-21,VIREMENT EN ATTENTE FOURNISSEUR 46,-328.33,SUSPENS_COMPTA,HAUTE,Virement en attente (-328.33 €) non exécuté sur le compte,Vérifier la bonne transmission du fichier d'ordres à la banque
+C050,Comptabilité,2026-09-25,VIREMENT EN ATTENTE FOURNISSEUR 50,-1029.43,SUSPENS_COMPTA,HAUTE,Virement en attente (-1029.43 €) non exécuté sur le compte,Vérifier la bonne transmission du fichier d'ordres à la banque
+C042,Comptabilité,2026-09-27,VIREMENT EN ATTENTE FOURNISSEUR 42,-193.22,SUSPENS_COMPTA,HAUTE,Virement en attente (-193.22 €) non exécuté sur le compte,Vérifier la bonne transmission du fichier d'ordres à la banque
+C044,Comptabilité,2026-09-30,VIREMENT EN ATTENTE FOURNISSEUR 44,-437.28,SUSPENS_COMPTA,HAUTE,Virement en attente (-437.28 €) non exécuté sur le compte,Vérifier la bonne transmission du fichier d'ordres à la banque
+C049,Comptabilité,2026-09-30,CHEQUE EMIS FOURNISSEUR 49,-1696.49,SUSPENS_COMPTA,MOYENNE,Chèque émis (-1696.49 €) non encore encaissé par le bénéficiaire,Surveiller le délai de validité du chèque (1 an et 8 jours) et relancer
+B012,Banque,2026-09-09,VIR RECU LUMEN SERVICES,-780.0,INCOHERENCE_SIGNE,CRITIQUE,Opération de type 'ENCAISSEMENT_CLIENT' avec un montant négatif (-780.00 €),Inversion débit/crédit probable : vérifier si avoir ou erreur de signe
+B031,Banque,2026-09-09,VIR SORTANT,-318.86,LIBELLE_IMPRECIS,MOYENNE,Libellé générique 'VIR SORTANT' sans bénéficiaire identifié,Contrôler l'avis d'opéré bancaire pour nommer le tiers
+B007,Banque,2026-09-14,VIR SORTANT,-2130.88,LIBELLE_IMPRECIS,MOYENNE,Libellé générique 'VIR SORTANT' sans bénéficiaire identifié,Contrôler l'avis d'opéré bancaire pour nommer le tiers
+B022,Banque,2026-09-21,VIR EMIS CIRRUS TELECOM,-1155.64,REFERENCE_MANQUANTE,MOYENNE,Absence de numéro de référence / facture pour VIR EMIS CIRRUS TELECOM,Joindre le justificatif ou numéro de facture correspondant
+B019,Banque,2026-09-22,VIR SORTANT,-3380.67,LIBELLE_IMPRECIS,MOYENNE,Libellé générique 'VIR SORTANT' sans bénéficiaire identifié,Contrôler l'avis d'opéré bancaire pour nommer le tiers
+C009,Comptabilité,2026-09-06,Reglement client ALPHA CONSEIL,3545.04,REFERENCE_MANQUANTE,MOYENNE,Absence de numéro de référence / facture pour Reglement client ALPHA CONSEIL,Joindre le justificatif ou numéro de facture correspondant
+C027,Comptabilité,2026-09-06,Reglement client MISTRAL SARL,1555.21,REFERENCE_MANQUANTE,MOYENNE,Absence de numéro de référence / facture pour Reglement client MISTRAL SARL,Joindre le justificatif ou numéro de facture correspondant
+C012,Comptabilité,2026-09-07,Reglement client LUMEN SERVICES,-780.0,INCOHERENCE_SIGNE,CRITIQUE,Opération de type 'ENCAISSEMENT_CLIENT' avec un montant négatif (-780.00 €),Inversion débit/crédit probable : vérifier si avoir ou erreur de signe

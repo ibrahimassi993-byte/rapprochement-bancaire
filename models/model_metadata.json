@@ -1,0 +1,17 @@
+{
+  "trained_at": "2026-11-18 12:07:43",
+  "samples_trained": 509,
+  "precision": 0.9327,
+  "recall": 0.9238,
+  "f1_score": 0.9282,
+  "feature_importances": {
+    "diff_amount_abs": 0.2065,
+    "diff_amount_pct": 0.5234,
+    "diff_days": 0.0343,
+    "text_sim_token_sort": 0.0871,
+    "text_sim_partial": 0.0638,
+    "ref_number_match": 0.0777,
+    "same_sign": 0.0072
+  },
+  "model_type": "RandomForestClassifier (Supervised) + IsolationForest (Unsupervised)"
+}
